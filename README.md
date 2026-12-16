@@ -4,8 +4,8 @@ Prototype web game multiplayer tanpa laptop:
 
 1. Satu device membuka web ini lalu memilih **Jadi Monitor**.
 2. Layar monitor menampilkan QR dan kode room.
-3. HP lain scan QR, isi nama, lalu masuk room.
-4. Monitor melihat daftar pemain dan status siap secara realtime.
+3. HP lain scan QR pakai kamera bawaan HP atau tombol **Scan QR** di web ini, isi nama, lalu masuk room.
+4. Monitor melihat daftar pemain, ping, dan status siap secara realtime. Ping juga tampil di atas layar pemain dan monitor.
 5. Monitor pencet **Mulai game**, semua HP pemain menerima sinyal mulai.
 
 Game benerannya belum dipasang; prototype ini fokus ke sistem room dulu.
@@ -15,6 +15,9 @@ Game benerannya belum dipasang; prototype ini fokus ke sistem room dulu.
 - HTML, CSS, JavaScript biasa, tanpa proses build.
 - PeerJS/WebRTC untuk koneksi realtime HP pemain ke device monitor.
 - QRCode.js untuk membuat QR dari link room.
+- BarcodeDetector/jsQR + kamera browser untuk scanner QR di dalam web.
+- UI compact responsif untuk HP potret/landscape, laptop, PC, dan TV.
+- Paling stabil di Chrome; browser Via bisa gagal WebRTC/kamera.
 - Siap di-push ke GitHub dan di-deploy sebagai static site di Vercel.
 
 Device monitor berperan sebagai host, jadi halaman monitor harus tetap terbuka selama room dipakai. Kalau monitor ditutup, room ikut tutup.
