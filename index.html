@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Room QR — Game Multiplayer</title>
+  <meta name="description" content="Satu device jadi monitor, HP lain scan QR buat masuk room." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="brand">
+      <div class="logo" aria-hidden="true">▦</div>
+      <div>
+        <p class="eyebrow">GAME MULTIPLAYER</p>
+        <h1>Room QR</h1>
+      </div>
+      <span id="statusPill" class="pill">Siap</span>
+    </header>
+
+    <!-- Pilihan awal -->
+    <section id="homeView" class="view">
+      <div class="hero">
+        <h2>Satu layar jadi monitor.<br />HP lain scan, langsung masuk room.</h2>
+        <p>Prototype lobby dulu: bikin room, tampilkan QR, kumpulin pemain, pencet mulai.</p>
+      </div>
+
+      <div class="choice-grid">
+        <button id="hostBtn" class="choice primary" type="button">
+          <span class="choice-icon">🖥️</span>
+          <strong>Jadi Monitor</strong>
+          <small>Bikin room + tampilkan QR di layar ini</small>
+        </button>
+
+        <form id="manualJoinForm" class="choice">
+          <span class="choice-icon">📱</span>
+          <strong>Masuk Room</strong>
+          <small>Kalau nggak scan QR, masukin kode room-nya</small>
+          <label>
+            Kode room
+            <input id="manualCode" maxlength="6" autocomplete="off" placeholder="ABC123" required />
+          </label>
+          <label>
+            Nama kamu
+            <input id="manualName" maxlength="20" autocomplete="name" placeholder="Roy" required />
+          </label>
+          <button class="btn" type="submit">Masuk</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Monitor / host -->
+    <section id="hostView" class="view hidden">
+      <div class="host-grid">
+        <div class="card qr-card">
+          <p class="eyebrow">SCAN BUAT MASUK</p>
+          <div id="qrBox" class="qr-box" aria-label="QR code masuk room"></div>
+          <p class="room-label">Kode room</p>
+          <p id="roomCode" class="room-code">------</p>
+          <p id="joinUrl" class="join-url"></p>
+          <button id="copyLinkBtn" class="btn ghost" type="button">Salin link masuk</button>
+        </div>
+
+        <div class="card players-card">
+          <div class="players-head">
+            <div>
+              <p class="eyebrow">PEMAIN DI ROOM</p>
+              <h2><span id="playerCount">0</span> pemain</h2>
+            </div>
+            <span id="readyCount" class="pill">0 siap</span>
+          </div>
+
+          <ul id="hostPlayers" class="players"></ul>
+          <p id="emptyPlayers" class="empty">Belum ada yang masuk. Suruh temanmu scan QR di samping 👈</p>
+
+          <div class="actions">
+            <button id="startBtn" class="btn big" type="button" disabled>Mulai game</button>
+            <button id="newRoomBtn" class="btn ghost" type="button">Room baru</button>
+          </div>
+          <p id="hostMessage" class="message" role="status"></p>
+        </div>
+      </div>
+
+      <div id="hostStarted" class="started hidden">
+        <p class="eyebrow">GAME DIMULAI</p>
+        <h2>🎮 Lobby beres!</h2>
+        <p>Semua HP yang masuk room udah dapat sinyal mulai. Game benerannya kita pasang di sini berikutnya.</p>
+        <button id="backToLobbyBtn" class="btn" type="button">Balik ke lobby</button>
+      </div>
+    </section>
+
+    <!-- Pemain -->
+    <section id="playerView" class="view hidden">
+      <div class="card player-card">
+        <p class="eyebrow">MASUK ROOM <span id="playerRoomCode"></span></p>
+
+        <form id="joinForm">
+          <h2>Nama kamu siapa?</h2>
+          <label>
+            Nama
+            <input id="playerName" maxlength="20" autocomplete="name" placeholder="Roy" required />
+          </label>
+          <button id="joinBtn" class="btn big" type="submit">Masuk room</button>
+        </form>
+
+        <div id="waitingRoom" class="hidden">
+          <div id="myAvatar" class="avatar big-avatar">?</div>
+          <h2 id="waitingTitle">Kamu udah masuk!</h2>
+          <p id="waitingText">Tunggu monitor pencet mulai yaa.</p>
+          <ul id="playerPlayers" class="players compact"></ul>
+          <button id="readyBtn" class="btn big" type="button">Aku siap</button>
+        </div>
+
+        <div id="playerStarted" class="hidden">
+          <h2>🎮 Game dimulai!</h2>
+          <p>Lihat layar monitor. Kontrol game-nya nanti muncul di HP ini.</p>
+        </div>
+
+        <p id="playerMessage" class="message" role="status"></p>
+        <button id="leaveBtn" class="btn ghost" type="button">Keluar / ganti room</button>
+      </div>
+    </section>
+
+    <footer>
+      Monitor harus tetap membuka halaman ini selama room dipakai.
+    </footer>
+  </main>
+
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+# Room QR — Game Multiplayer
+
+Prototype web game multiplayer tanpa laptop:
+
+1. Satu device membuka web ini lalu memilih **Jadi Monitor**.
+2. Layar monitor menampilkan QR dan kode room.
+3. HP lain scan QR, isi nama, lalu masuk room.
+4. Monitor melihat daftar pemain dan status siap secara realtime.
+5. Monitor pencet **Mulai game**, semua HP pemain menerima sinyal mulai.
+
+Game benerannya belum dipasang; prototype ini fokus ke sistem room dulu.
+
+## Teknologi
+
+- HTML, CSS, JavaScript biasa, tanpa proses build.
+- PeerJS/WebRTC untuk koneksi realtime HP pemain ke device monitor.
+- QRCode.js untuk membuat QR dari link room.
+- Siap di-push ke GitHub dan di-deploy sebagai static site di Vercel.
+
+Device monitor berperan sebagai host, jadi halaman monitor harus tetap terbuka selama room dipakai. Kalau monitor ditutup, room ikut tutup.
+
+## Jalanin lokal
+
+```bash
+python3 -m http.server 8000
+```
+
+Lalu buka `http://localhost:8000`.
+
+## Deploy Vercel
+
+Import repository GitHub ini ke Vercel. Karena ini static site tanpa build step:
+
+- Framework Preset: Other
+- Build Command: kosongkan
+- Output Directory: kosongkan / root
+
+Setiap push ke branch utama akan deploy otomatis kalau GitHub dan Vercel sudah terhubung.
