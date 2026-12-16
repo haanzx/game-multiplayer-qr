@@ -170,10 +170,20 @@ function startHost() {
   isHost = true;
   roomCode = randomCode();
   show("hostView");
-  $("hostStarted").classList.add("hidden");
+  $("hostGame").classList.add("hidden");
+  document.querySelector(".host-grid").classList.remove("hidden");
   $("roomCode").textContent = roomCode;
-  $("joinUrl").textContent = "Menyiapkan QR…";
+  const url = joinUrlFor(roomCode);
+  $("joinUrl").textContent = url;
   $("qrBox").replaceChildren();
+  if (typeof QRCode !== "undefined") {
+    new QRCode($("qrBox"), {
+      text: url,
+      width: 320,
+      height: 320,
+      correctLevel: QRCode.CorrectLevel.M,
+    });
+  }
   $("hostMessage").textContent = "";
   setStatus("Membuat room…");
   renderHost();
@@ -193,15 +203,6 @@ function startHost() {
   });
 
   peer.on("open", () => {
-    const url = joinUrlFor(roomCode);
-    $("joinUrl").textContent = url;
-    $("qrBox").replaceChildren();
-    new QRCode($("qrBox"), {
-      text: url,
-      width: 320,
-      height: 320,
-      correctLevel: QRCode.CorrectLevel.M,
-    });
     setStatus(`Room ${roomCode} aktif`);
   });
 
