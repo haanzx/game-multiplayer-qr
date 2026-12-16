@@ -6,9 +6,8 @@ Prototype web game multiplayer tanpa laptop:
 2. Layar monitor menampilkan QR dan kode room.
 3. HP lain scan QR pakai kamera bawaan HP atau tombol **Scan QR** di web ini, isi nama, lalu masuk room.
 4. Monitor melihat daftar pemain, ping, dan status siap secara realtime. Ping juga tampil di atas layar pemain dan monitor.
-5. Monitor pencet **Mulai game**, semua HP pemain menerima sinyal mulai.
-
-Game benerannya belum dipasang; prototype ini fokus ke sistem room dulu.
+5. Monitor pencet **Mulai game** buat main **Lempar Bom**: 1 map isi 8 karakter, slot kosong diisi bot. Pemegang bom harus menyentuh pemain lain buat mengoper bom sebelum timer habis; yang megang bom pas meledak mati, terakhir yang hidup menang.
+6. HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
 
 ## Teknologi
 

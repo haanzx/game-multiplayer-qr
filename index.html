@@ -91,10 +91,23 @@
         </div>
       </div>
 
-      <div id="hostStarted" class="started hidden">
-        <h2>🎮 Game dimulai!</h2>
-        <p>Semua HP di room udah dapat sinyal mulai.</p>
-        <button id="backToLobbyBtn" class="btn" type="button">Balik ke lobby</button>
+      <div id="hostGame" class="game-layout hidden">
+        <div class="card game-card">
+          <div class="card-head">
+            <h2>💣 Lempar Bom</h2>
+            <span id="bombTimer" class="pill ping">Bom --</span>
+          </div>
+          <canvas id="gameCanvas" width="1000" height="600" aria-label="Map game Lempar Bom"></canvas>
+          <p id="gameBanner" class="game-banner">Sentuh pemain lain buat oper bom sebelum meledak!</p>
+        </div>
+        <aside class="card game-side">
+          <h3>Pemain</h3>
+          <ul id="gamePlayers" class="players compact"></ul>
+          <div class="actions game-actions">
+            <button id="restartGameBtn" class="btn" type="button">Main lagi</button>
+            <button id="backToLobbyBtn" class="btn ghost" type="button">Lobby</button>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -117,8 +130,12 @@
         </div>
 
         <div id="playerStarted" class="hidden">
-          <h2>🎮 Game dimulai!</h2>
-          <p>Lihat layar monitor.</p>
+          <h2 id="controllerTitle">💣 Lempar Bom</h2>
+          <p id="controllerStatus">Gerakin karaktermu pakai joystick.</p>
+          <div id="joystick" class="joystick" aria-label="Joystick controller">
+            <div id="joystickKnob" class="joystick-knob"></div>
+          </div>
+          <p class="hint">Tahan dan geser joystick. Di keyboard bisa pakai WASD / panah.</p>
         </div>
 
         <p id="playerMessage" class="message" role="status"></p>
