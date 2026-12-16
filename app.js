@@ -3,6 +3,27 @@ const $ = (id) => document.getElementById(id);
 const COLORS = ["#ffd166", "#6ee7b7", "#93c5fd", "#f9a8d4", "#c4b5fd", "#fdba74", "#67e8f9", "#bef264"];
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
+// PeerJS Cloud cuma jadi perantara awal (signaling). Setelah nyambung,
+// data pemain jalan langsung HP <-> monitor lewat WebRTC.
+const PEER_OPTIONS = {
+  debug: 2,
+  config: {
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:global.stun.twilio.com:3478" },
+      {
+        urls: [
+          "turn:openrelay.metered.ca:80",
+          "turn:openrelay.metered.ca:443",
+          "turn:openrelay.metered.ca:443?transport=tcp",
+        ],
+        username: "openrelayproject",
+        credential: "openrelayproject",
+      },
+    ],
+  },
+};
+
 let peer = null;
 let hostConnection = null;
 let roomCode = "";
@@ -10,12 +31,29 @@ let isHost = false;
 let myName = "";
 let amReady = false;
 let joinTimer = null;
+let hasJoined = false;
+let wakeLock = null;
 
 // Monitor menyimpan koneksi pemain: peerId -> { conn, name, ready, color }
 const players = new Map();
 
 function setStatus(text) {
   $("statusPill").textContent = text;
+}
+
+function errorLabel(error) {
+  return error?.type || error?.message || "tidak diketahui";
+}
+
+async function keepMonitorAwake() {
+  try {
+    if ("wakeLock" in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    }
+  } catch {
+    // Wake lock cuma bonus; room tetap jalan tanpa ini.
+  }
 }
 
 function show(viewId) {
@@ -120,7 +158,19 @@ function startHost() {
   setStatus("Membuat room…");
   renderHost();
 
-  peer = new Peer(peerIdForRoom(roomCode), { debug: 1 });
+  if (typeof Peer === "undefined") {
+    $("hostMessage").textContent = "Library koneksi gagal dimuat. Cek internet/content blocker, lalu refresh.";
+    setStatus("Library gagal dimuat");
+    return;
+  }
+
+  keepMonitorAwake();
+  peer = new Peer(peerIdForRoom(roomCode), PEER_OPTIONS);
+
+  peer.on("disconnected", () => {
+    setStatus("Nyambung ulang…");
+    if (peer && !peer.destroyed) peer.reconnect();
+  });
 
   peer.on("open", () => {
     const url = joinUrlFor(roomCode);
@@ -171,7 +221,7 @@ function startHost() {
       startHost(); // Kode bentrok, bikin kode lain otomatis.
       return;
     }
-    $("hostMessage").textContent = "Koneksi room bermasalah. Coba pencet Room baru.";
+    $("hostMessage").textContent = `Koneksi room bermasalah (${errorLabel(error)}). Coba pencet Room baru.`;
     setStatus("Room bermasalah");
   });
 }
@@ -190,23 +240,42 @@ function showPlayer(code, presetName = "") {
   setTimeout(() => $("playerName").focus(), 50);
 }
 
-function joinRoom(code, name) {
+function joinRoom(code, name, attempt = 0) {
   destroyPeer();
   roomCode = cleanCode(code);
   myName = cleanName(name);
   amReady = false;
+  hasJoined = false;
   showPlayer(roomCode, myName);
   $("joinBtn").disabled = true;
-  $("joinBtn").textContent = "Nyambung ke monitor…";
+  $("joinBtn").textContent = attempt ? `Nyoba lagi (${attempt + 1}/3)…` : "Nyambung ke monitor…";
   setStatus("Nyambung…");
 
-  peer = new Peer(undefined, { debug: 1 });
+  if (typeof Peer === "undefined") {
+    $("playerMessage").textContent = "Library koneksi gagal dimuat. Cek internet/content blocker, lalu refresh.";
+    $("joinBtn").disabled = false;
+    $("joinBtn").textContent = "Coba masuk lagi";
+    setStatus("Library gagal dimuat");
+    return;
+  }
+
+  peer = new Peer(undefined, PEER_OPTIONS);
+
+  peer.on("disconnected", () => {
+    if (!hasJoined && peer && !peer.destroyed) peer.reconnect();
+  });
 
   peer.on("open", () => {
     hostConnection = peer.connect(peerIdForRoom(roomCode), { reliable: true });
 
     joinTimer = setTimeout(() => {
-      $("playerMessage").textContent = "Monitor belum ketemu. Pastikan layar monitor masih membuka room ini, lalu coba lagi.";
+      if (hasJoined) return;
+      if (attempt < 2) {
+        $("playerMessage").textContent = "Monitor belum jawab, nyoba nyambung lagi…";
+        joinRoom(roomCode, myName, attempt + 1);
+        return;
+      }
+      $("playerMessage").textContent = "Monitor belum ketemu (timeout). Pastikan layar monitor masih membuka room ini dan nggak terkunci, lalu coba lagi.";
       $("joinBtn").disabled = false;
       $("joinBtn").textContent = "Coba masuk lagi";
       setStatus("Belum tersambung");
@@ -220,6 +289,7 @@ function joinRoom(code, name) {
       if (!message || typeof message !== "object") return;
 
       if (message.type === "welcome") {
+        hasJoined = true;
         if (joinTimer) clearTimeout(joinTimer);
         $("joinForm").classList.add("hidden");
         $("waitingRoom").classList.remove("hidden");
@@ -247,17 +317,34 @@ function joinRoom(code, name) {
       }
     });
 
+    hostConnection.on("error", (error) => {
+      if (!hasJoined) {
+        $("playerMessage").textContent = `Koneksi ke monitor gagal (${errorLabel(error)}).`;
+      }
+    });
+
     hostConnection.on("close", () => {
-      $("playerMessage").textContent = "Koneksi ke monitor putus. Scan QR lagi buat masuk ulang.";
-      setStatus("Terputus");
+      if (hasJoined) {
+        $("playerMessage").textContent = "Koneksi ke monitor putus. Scan QR lagi buat masuk ulang.";
+        setStatus("Terputus");
+      }
     });
   });
 
   peer.on("error", (error) => {
+    if (hasJoined) return;
     if (joinTimer) clearTimeout(joinTimer);
+
+    const retryable = ["network", "server-error", "socket-error", "socket-closed", "webrtc"].includes(error.type);
+    if (retryable && attempt < 2) {
+      $("playerMessage").textContent = `Koneksi bermasalah (${errorLabel(error)}), nyoba lagi…`;
+      setTimeout(() => joinRoom(roomCode, myName, attempt + 1), 1500);
+      return;
+    }
+
     $("playerMessage").textContent = error.type === "peer-unavailable"
-      ? "Room nggak ketemu. Cek kode room dan pastikan monitor masih membuka room-nya."
-      : "Koneksi bermasalah. Coba masuk lagi.";
+      ? "Room nggak ketemu (peer-unavailable). Cek kode room dan pastikan monitor masih membuka room-nya."
+      : `Koneksi bermasalah (${errorLabel(error)}). Coba masuk lagi, atau ganti jaringan/matikan VPN/content blocker sebentar.`;
     $("joinBtn").disabled = false;
     $("joinBtn").textContent = "Coba masuk lagi";
     setStatus("Belum tersambung");
