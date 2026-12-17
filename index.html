@@ -5,14 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Room QR — Game Multiplayer</title>
   <meta name="description" content="Satu device jadi monitor, HP lain scan QR buat masuk room." />
-  <link rel="stylesheet" href="styles.css?v=20261217-2" />
 </head>
 <body>
-  <main class="shell">
-    <header class="brand">
+  <main class="shell mx-auto w-full">
+    <header class="brand flex items-center gap-2.5">
       <div class="logo" aria-hidden="true">▦</div>
       <h1>Room QR</h1>
-      <div class="header-pills">
+      <div class="header-pills ml-auto flex gap-2">
         <span id="pingPill" class="pill ping" title="Ping ke monitor">Ping -- ms</span>
         <span id="statusPill" class="pill">Siap</span>
       </div>
@@ -22,7 +21,7 @@
     <section id="homeView" class="view">
       <p class="hero">Satu layar jadi monitor, HP lain scan QR langsung masuk room.</p>
 
-      <div class="choice-grid">
+      <div class="choice-grid grid gap-3">
         <button id="hostBtn" class="choice primary" type="button">
           <span class="choice-icon">🖥️</span>
           <strong>Jadi Monitor</strong>
@@ -41,7 +40,7 @@
             <label>Kode<input id="manualCode" maxlength="6" autocomplete="off" placeholder="ABC123" required /></label>
             <label>Nama<input id="manualName" maxlength="20" autocomplete="name" placeholder="Roy" required /></label>
           </div>
-          <button class="btn" type="submit">Masuk</button>
+          <button class="btn transition hover:brightness-110 active:scale-[0.99]" type="submit">Masuk</button>
         </form>
       </div>
       <p class="hint">Paling stabil pakai Chrome. Browser Via bisa gagal koneksi/kamera.</p>
@@ -52,7 +51,7 @@
       <div class="card scanner-card">
         <div class="card-head">
           <h2>Scan QR monitor</h2>
-          <button id="closeScannerBtn" class="btn ghost small" type="button">Tutup</button>
+          <button id="closeScannerBtn" class="btn ghost small transition hover:bg-white/15 active:scale-[0.99]" type="button">Tutup</button>
         </div>
         <div class="scanner-box">
           <video id="scannerVideo" playsinline muted></video>
@@ -67,13 +66,13 @@
 
     <!-- Monitor / host -->
     <section id="hostView" class="view hidden">
-      <div class="host-grid">
+      <div class="host-grid grid gap-3">
         <div class="card qr-card">
           <p class="eyebrow">SCAN BUAT MASUK</p>
           <div id="qrBox" class="qr-box" aria-label="QR code masuk room"></div>
           <p class="room-code" id="roomCode">------</p>
           <p id="joinUrl" class="join-url"></p>
-          <button id="copyLinkBtn" class="btn ghost small" type="button">Salin link</button>
+          <button id="copyLinkBtn" class="btn ghost small transition hover:bg-white/15 active:scale-[0.99]" type="button">Salin link</button>
         </div>
 
         <div class="card players-card">
@@ -84,14 +83,14 @@
           <ul id="hostPlayers" class="players"></ul>
           <p id="emptyPlayers" class="empty">Belum ada yang masuk. Scan QR-nya yaa.</p>
           <div class="actions">
-            <button id="startBtn" class="btn big" type="button" disabled>Mulai game</button>
-            <button id="newRoomBtn" class="btn ghost" type="button">Room baru</button>
+            <button id="startBtn" class="btn big w-full transition hover:brightness-110 active:scale-[0.99]" type="button" disabled>Mulai game</button>
+            <button id="newRoomBtn" class="btn ghost transition hover:bg-white/15 active:scale-[0.99]" type="button">Room baru</button>
           </div>
           <p id="hostMessage" class="message" role="status"></p>
         </div>
       </div>
 
-      <div id="hostGame" class="game-layout hidden">
+      <div id="hostGame" class="game-layout grid gap-3 hidden">
         <div class="card game-card">
           <div class="card-head">
             <h2>💣 Lempar Bom</h2>
@@ -104,8 +103,8 @@
           <h3>Pemain</h3>
           <ul id="gamePlayers" class="players compact"></ul>
           <div class="actions game-actions">
-            <button id="restartGameBtn" class="btn" type="button">Main lagi</button>
-            <button id="backToLobbyBtn" class="btn ghost" type="button">Lobby</button>
+            <button id="restartGameBtn" class="btn transition hover:brightness-110 active:scale-[0.99]" type="button">Main lagi</button>
+            <button id="backToLobbyBtn" class="btn ghost transition hover:bg-white/15 active:scale-[0.99]" type="button">Lobby</button>
           </div>
         </aside>
       </div>
@@ -118,7 +117,7 @@
         <form id="joinForm">
           <h2>Nama kamu siapa?</h2>
           <label>Nama<input id="playerName" maxlength="20" autocomplete="name" placeholder="Roy" required /></label>
-          <button id="joinBtn" class="btn big" type="submit">Masuk room</button>
+          <button id="joinBtn" class="btn big w-full transition hover:brightness-110 active:scale-[0.99]" type="submit">Masuk room</button>
         </form>
 
         <div id="waitingRoom" class="hidden">
@@ -126,7 +125,7 @@
           <h2 id="waitingTitle">Kamu udah masuk!</h2>
           <p id="waitingText">Tunggu monitor pencet mulai yaa.</p>
           <ul id="playerPlayers" class="players compact"></ul>
-          <button id="readyBtn" class="btn big" type="button">Aku siap</button>
+          <button id="readyBtn" class="btn big w-full transition hover:brightness-110 active:scale-[0.99]" type="button">Aku siap</button>
         </div>
 
         <div id="playerStarted" class="hidden">
@@ -139,16 +138,13 @@
         </div>
 
         <p id="playerMessage" class="message" role="status"></p>
-        <button id="leaveBtn" class="btn ghost small" type="button">Keluar / ganti room</button>
+        <button id="leaveBtn" class="btn ghost small transition hover:bg-white/15 active:scale-[0.99]" type="button">Keluar / ganti room</button>
       </div>
     </section>
 
     <footer>Monitor harus tetap membuka halaman ini selama room dipakai.</footer>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <script src="app.js?v=20261217-2"></script>
+  <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

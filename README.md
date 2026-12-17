@@ -1,6 +1,6 @@
 # Room QR — Game Multiplayer
 
-Prototype web game multiplayer tanpa laptop:
+Web game multiplayer tanpa laptop:
 
 1. Satu device membuka web ini lalu memilih **Jadi Monitor**.
 2. Layar monitor menampilkan QR dan kode room.
@@ -11,30 +11,48 @@ Prototype web game multiplayer tanpa laptop:
 
 ## Teknologi
 
-- HTML, CSS, JavaScript biasa, tanpa proses build.
+- **Vite** buat dev server dan build production.
+- **TypeScript** buat logika room, controller, scanner, dan game.
+- **Tailwind CSS** buat utility styling, digabung CSS komponen buat layout game/joystick yang spesifik.
 - PeerJS/WebRTC untuk koneksi realtime HP pemain ke device monitor.
-- QRCode.js untuk membuat QR dari link room.
+- `qrcode` untuk membuat QR dari link room.
 - BarcodeDetector/jsQR + kamera browser untuk scanner QR di dalam web.
 - UI compact responsif untuk HP potret/landscape, laptop, PC, dan TV.
 - Paling stabil di Chrome; browser Via bisa gagal WebRTC/kamera.
-- Siap di-push ke GitHub dan di-deploy sebagai static site di Vercel.
 
 Device monitor berperan sebagai host, jadi halaman monitor harus tetap terbuka selama room dipakai. Kalau monitor ditutup, room ikut tutup.
+
+## Struktur kode
+
+- `src/main.ts` — alur monitor/pemain, koneksi PeerJS, lobby, dan ping.
+- `src/game.ts` — game Lempar Bom, bot, arena, dan render canvas.
+- `src/controller.ts` — joystick HP dan kontrol keyboard.
+- `src/scanner.ts` — scanner QR pakai kamera.
+- `src/types.ts` — tipe pesan jaringan dan data game.
+- `src/utils.ts` — helper DOM, kode room, nama, dan link.
+- `src/style.css` — Tailwind dan CSS komponen.
 
 ## Jalanin lokal
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev
 ```
 
-Lalu buka `http://localhost:8000`.
+Lalu buka alamat lokal yang ditampilkan Vite.
+
+Cek tipe dan build production:
+
+```bash
+npm run typecheck
+npm run build
+```
 
 ## Deploy Vercel
 
-Import repository GitHub ini ke Vercel. Karena ini static site tanpa build step:
+Import repository GitHub ini ke Vercel. Vercel akan mendeteksi Vite:
 
-- Framework Preset: Other
-- Build Command: kosongkan
-- Output Directory: kosongkan / root
+- Build Command: `npm run build`
+- Output Directory: `dist`
 
 Setiap push ke branch utama akan deploy otomatis kalau GitHub dan Vercel sudah terhubung.
