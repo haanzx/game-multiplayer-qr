@@ -6,7 +6,7 @@ Web game multiplayer tanpa laptop:
 2. Monitor tampil full layar landscape dengan katalog game sederhana. QR muncul sebagai popup full layar.
 3. HP lain scan QR pakai kamera bawaan HP atau tombol **Scan QR** di web ini, isi nama, lalu masuk room.
 4. Pemain pertama yang berhasil masuk jadi **host** 👑. Kalau host keluar, pemain berikutnya otomatis jadi host.
-5. HP host hanya menampilkan arrow kiri/kanan buat memilih game, tombol PLAY, dan tombol QR. HP pemain lain hanya menampilkan Waiting.
+5. Daftar pemain di monitor hanya icon lingkaran. HP host hanya gamepad: D-pad kiri buat memilih game, A buat PLAY, B buat QR. HP pemain lain hanya tulisan Waiting.
 6. **Lempar Bom** sudah siap dimainkan; Balapan Mini, Tebak Kata, Arena Neon, dan Quiz Cepat masih dummy buat coba-coba menu.
 7. Saat PLAY, HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
 8. Monitor bisa ditutup pakai tombol **×** buat balik ke home; room ikut ditutup buat semua pemain.

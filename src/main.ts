@@ -182,13 +182,9 @@ function renderCatalog(): void {
 
 function renderHostGameList(): void {
   const selected = gameById(selectedGameId);
-  $("hostSelectedIcon").textContent = selected.icon;
-  $("hostSelectedGame").textContent = selected.title;
-  $("hostSelectedMeta").textContent = selected.playable ? "Siap main" : "Dummy · belum bisa dimainkan";
   const playBtn = $<HTMLButtonElement>("hostStartBtn");
   playBtn.disabled = !selected.playable;
-  playBtn.textContent = selected.playable ? "▶ PLAY" : "Dummy";
-
+  playBtn.setAttribute("aria-label", selected.playable ? `A, PLAY ${selected.title}` : `A, ${selected.title} dummy`);
 }
 
 function renderEmptySlots(playerCount: number): void {
@@ -214,7 +210,6 @@ function renderHost(): void {
   const startBtn = $<HTMLButtonElement>("startBtn");
   startBtn.disabled = data.length === 0 || !selected.playable;
   startBtn.textContent = selected.playable ? "▶ PLAY" : "Dummy";
-  $("hostLabel").textContent = hostName ? `👑 ${hostName}` : "Yang pertama scan jadi host 👑";
   $("toggleQrBtn").setAttribute("aria-label", qrHidden ? "Tampilkan QR" : "Tutup QR");
   $("qrCard").classList.toggle("hidden", qrHidden);
 
@@ -267,10 +262,6 @@ function applyRoomState(state: RoomState): void {
 
   $("hostControls").classList.toggle("hidden", !amPartyHost);
   $("waitingPanel").classList.toggle("hidden", amPartyHost);
-  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Tutup QR";
-  const selected = gameById(selectedGameId);
-  $("waitingIcon").textContent = selected.icon;
-  $("waitingText").textContent = `${selected.title} · host lagi milih game.`;
   renderHostGameList();
 }
 
@@ -447,6 +438,7 @@ function startHost(): void {
 function showPlayer(code: string, presetName = ""): void {
   roomCode = cleanCode(code);
   isMonitor = false;
+  document.body.classList.add("player-mode");
   show("playerView");
   $("playerRoomCode").textContent = roomCode;
   $("joinForm").classList.remove("hidden");
@@ -601,7 +593,7 @@ function joinRoom(code: string, name: string, attempt = 0): void {
 }
 
 function goHome(status = "Siap"): void {
-  document.body.classList.remove("monitor-mode");
+  document.body.classList.remove("monitor-mode", "player-mode");
   scanner.stop();
   game.stop();
   destroyPeer();
@@ -694,6 +686,8 @@ function moveHostSelection(direction: 1 | -1): void {
 
 $("hostPrevGameBtn").addEventListener("click", () => moveHostSelection(-1));
 $("hostNextGameBtn").addEventListener("click", () => moveHostSelection(1));
+$("hostUpBtn").addEventListener("click", () => moveHostSelection(-1));
+$("hostDownBtn").addEventListener("click", () => moveHostSelection(1));
 
 $("hostStartBtn").addEventListener("click", () => {
   if (hostConnection?.open && amPartyHost) {

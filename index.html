@@ -94,7 +94,6 @@
         <div class="monitor-players">
           <ul id="hostPlayers" class="players monitor-player-list"></ul>
           <div id="emptySlots" class="empty-slots" aria-hidden="true"></div>
-          <p id="hostLabel" class="host-label">Yang pertama scan jadi host 👑</p>
         </div>
       </div>
 
@@ -141,25 +140,22 @@
         </form>
 
         <div id="waitingRoom" class="hidden">
-          <div id="hostControls" class="host-controls hidden">
-            <p class="host-controls-title">👑 Pilih game</p>
-            <div class="host-picker" aria-label="Pilih game">
-              <button id="hostPrevGameBtn" class="picker-arrow" type="button" aria-label="Game sebelumnya">‹</button>
-              <div class="host-selected">
-                <span id="hostSelectedIcon" class="host-selected-icon">💣</span>
-                <strong id="hostSelectedGame">Lempar Bom</strong>
-                <small id="hostSelectedMeta">Siap main</small>
-              </div>
-              <button id="hostNextGameBtn" class="picker-arrow" type="button" aria-label="Game berikutnya">›</button>
+          <div id="hostControls" class="gamepad hidden" aria-label="Gamepad host">
+            <div class="dpad" aria-label="Arrow">
+              <button id="hostUpBtn" class="dpad-btn up" type="button" aria-label="Atas">▲</button>
+              <button id="hostPrevGameBtn" class="dpad-btn left" type="button" aria-label="Kiri">◀</button>
+              <span class="dpad-center" aria-hidden="true"></span>
+              <button id="hostNextGameBtn" class="dpad-btn right" type="button" aria-label="Kanan">▶</button>
+              <button id="hostDownBtn" class="dpad-btn down" type="button" aria-label="Bawah">▼</button>
             </div>
-            <button id="hostStartBtn" class="btn big w-full" type="button">▶ PLAY</button>
-            <button id="hostToggleQrBtn" class="btn ghost big w-full" type="button">Tampilkan QR</button>
+            <div class="ab-buttons" aria-label="Tombol A dan B">
+              <button id="hostToggleQrBtn" class="ab-btn b" type="button" aria-label="B, QR">B</button>
+              <button id="hostStartBtn" class="ab-btn a" type="button" aria-label="A, PLAY">A</button>
+            </div>
           </div>
 
           <div id="waitingPanel" class="waiting-panel">
-            <span id="waitingIcon" class="waiting-icon">⏳</span>
-            <h2>Waiting…</h2>
-            <p id="waitingText">Host lagi milih game.</p>
+            <h2>Waiting</h2>
           </div>
         </div>
 
