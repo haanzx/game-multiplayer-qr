@@ -9,8 +9,8 @@ Web game multiplayer tanpa laptop:
 5. Pemain pertama yang berhasil masuk jadi **host** 👑. Kalau host keluar, pemain berikutnya otomatis jadi host.
 6. Host bisa pencet **Sembunyikan QR** dari HP-nya (monitor juga bisa). Saat QR disembunyikan, monitor menampilkan katalog pilihan game ala console party game.
 7. Host memilih game lalu pencet mulai dari HP-nya. Game yang sudah siap adalah **Lempar Bom**: 1 map isi 8 karakter, slot kosong diisi bot. Pemegang bom harus menyentuh pemain lain buat mengoper bom sebelum timer habis; yang megang bom pas meledak mati, terakhir yang hidup menang.
-8. HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
-9. Monitor bisa ditutup pakai tombol **×** buat balik ke home; room ikut ditutup buat semua pemain.
+10. HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
+11. Monitor bisa ditutup pakai tombol **×** buat balik ke home; room ikut ditutup buat semua pemain.
 
 ## Teknologi
 
@@ -29,6 +29,7 @@ Device monitor berperan sebagai host, jadi halaman monitor harus tetap terbuka s
 
 - `src/main.ts` — alur monitor/pemain, koneksi PeerJS, lobby, dan ping.
 - `src/game.ts` — game Lempar Bom, bot, arena, dan render canvas.
+- `src/games.ts` — katalog game siap main dan dummy.
 - `src/controller.ts` — joystick HP dan kontrol keyboard.
 - `src/scanner.ts` — scanner QR pakai kamera.
 - `src/types.ts` — tipe pesan jaringan dan data game.

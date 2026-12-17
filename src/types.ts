@@ -13,7 +13,7 @@ export interface PlayerConnection extends RosterPlayer {
   joinedOrder: number | null;
 }
 
-export type GameId = "lempar-bom";
+export type GameId = "lempar-bom" | "balapan-mini" | "tebak-kata" | "arena-neon" | "quiz-cepat";
 
 export interface RoomState {
   hostPeerId: string | null;

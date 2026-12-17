@@ -4,6 +4,7 @@ import "./style.css";
 import { BombGame } from "./game";
 import { JoystickController } from "./controller";
 import { QrScanner } from "./scanner";
+import { GAMES, gameById } from "./games";
 import {
   $,
   COLORS,
@@ -140,13 +141,118 @@ function renderPlayers(listEl: HTMLElement, data: RosterPlayer[]): void {
   }
 }
 
+function renderRoomCode(): void {
+  const codeEl = $("roomCode");
+  codeEl.replaceChildren();
+  for (const char of roomCode || "------") {
+    const box = document.createElement("span");
+    box.textContent = char;
+    codeEl.append(box);
+  }
+}
+
+function renderCatalog(): void {
+  const selected = gameById(selectedGameId);
+  const hero = $("catalogHero");
+  hero.className = `catalog-hero ${selected.artClass}`;
+  $("catalogArt").textContent = selected.icon;
+  $("catalogTitle").textContent = selected.title;
+  $("catalogMeta").textContent = `${selected.players} · ${selected.genre}`;
+  $("catalogTagline").textContent = selected.tagline;
+  const badge = $("catalogBadge");
+  badge.textContent = selected.badge;
+  badge.classList.toggle("muted-badge", !selected.playable);
+
+  const visual = $("visualArt");
+  visual.className = `visual-art ${selected.artClass}`;
+  visual.textContent = selected.icon;
+  $("visualGameTitle").textContent = selected.title;
+
+  const grid = $("gameGrid");
+  grid.replaceChildren();
+  for (const gameInfo of GAMES) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `game-tile${gameInfo.id === selectedGameId ? " selected" : ""}`;
+    button.dataset.gameId = gameInfo.id;
+    button.setAttribute("aria-pressed", String(gameInfo.id === selectedGameId));
+
+    const art = document.createElement("span");
+    art.className = `game-art ${gameInfo.artClass}`;
+    art.textContent = gameInfo.icon;
+    const title = document.createElement("strong");
+    title.textContent = gameInfo.title;
+    const meta = document.createElement("small");
+    meta.textContent = `${gameInfo.players} · ${gameInfo.genre}`;
+    const badgeEl = document.createElement("span");
+    badgeEl.className = `game-badge${gameInfo.playable ? "" : " muted-badge"}`;
+    badgeEl.textContent = gameInfo.badge;
+    button.append(art, title, meta, badgeEl);
+    button.addEventListener("click", () => selectGame(gameInfo.id));
+    grid.append(button);
+  }
+}
+
+function renderHostGameList(): void {
+  const selected = gameById(selectedGameId);
+  $("hostSelectedIcon").textContent = selected.icon;
+  $("hostSelectedGame").textContent = selected.title;
+  $("hostSelectedMeta").textContent = selected.playable ? "Siap main" : "Dummy · belum bisa dimainkan";
+  const playBtn = $<HTMLButtonElement>("hostStartBtn");
+  playBtn.disabled = !selected.playable;
+  playBtn.textContent = selected.playable ? `▶ PLAY ${selected.title}` : `${selected.title} masih dummy`;
+
+  const list = $("hostGameList");
+  list.replaceChildren();
+  for (const gameInfo of GAMES) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `host-game${gameInfo.id === selectedGameId ? " selected" : ""}`;
+    const left = document.createElement("span");
+    left.textContent = `${gameInfo.icon} ${gameInfo.title}`;
+    const right = document.createElement("small");
+    right.textContent = gameInfo.badge;
+    button.append(left, right);
+    button.addEventListener("click", () => {
+      if (hostConnection?.open && amPartyHost) {
+        hostConnection.send({ type: "host-select-game", gameId: gameInfo.id } satisfies ClientMessage);
+      }
+    });
+    list.append(button);
+  }
+}
+
+function renderEmptySlots(playerCount: number): void {
+  const slots = $("emptySlots");
+  slots.replaceChildren();
+  const visibleEmpty = Math.max(0, 4 - playerCount);
+  for (let i = 0; i < visibleEmpty; i += 1) {
+    const slot = document.createElement("div");
+    slot.className = "empty-slot";
+    slot.innerHTML = "<span>+</span><strong>Kosong</strong><small>Scan QR</small>";
+    slots.append(slot);
+  }
+  slots.classList.toggle("hidden", visibleEmpty === 0);
+}
+
 function renderHost(): void {
   const data = roster();
   renderPlayers($("hostPlayers"), data);
   $("playerCount").textContent = String(data.length);
   $("readyCount").textContent = `${data.filter((p) => p.ready).length} siap`;
   $("emptyPlayers").classList.toggle("hidden", data.length > 0);
-  $<HTMLButtonElement>("startBtn").disabled = data.length === 0;
+  renderEmptySlots(data.length);
+  renderRoomCode();
+  renderCatalog();
+  const selected = gameById(selectedGameId);
+  const goGamesBtn = $<HTMLButtonElement>("goGamesBtn");
+  goGamesBtn.disabled = data.length === 0;
+  goGamesBtn.textContent = data.length === 0 ? "Menunggu host…" : "Ke katalog game →";
+  goGamesBtn.classList.toggle("hidden", qrHidden);
+  const startBtn = $<HTMLButtonElement>("startBtn");
+  startBtn.classList.toggle("hidden", !qrHidden);
+  startBtn.disabled = data.length === 0 || !selected.playable;
+  startBtn.textContent = selected.playable ? `▶ PLAY ${selected.title}` : `${selected.title} masih dummy`;
   $("monitorRoomLabel").textContent = `Room ${roomCode || "------"}`;
   $("hostLabel").textContent = hostName
     ? `👑 ${hostName} jadi host`
@@ -155,9 +261,7 @@ function renderHost(): void {
   $("toggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Sembunyikan QR";
   $("qrCard").classList.toggle("hidden", qrHidden);
   $("gameCatalog").classList.toggle("hidden", !qrHidden);
-  document.querySelectorAll<HTMLButtonElement>("[data-game-id]").forEach((button) => {
-    button.classList.toggle("selected", button.dataset.gameId === selectedGameId);
-  });
+
   const pings = data.map((p) => p.ping).filter((ping): ping is number => ping !== null && Number.isFinite(ping));
   setPing(pings.length ? pings.reduce((a, b) => a + b, 0) / pings.length : null);
 }
@@ -183,12 +287,18 @@ function setQrHidden(hidden: boolean): void {
 }
 
 function selectGame(gameId: GameId): void {
+  if (!GAMES.some((gameInfo) => gameInfo.id === gameId)) return;
   selectedGameId = gameId;
   renderHost();
   broadcastRoomState();
 }
 
 function startSelectedGame(): void {
+  const selected = gameById(selectedGameId);
+  if (!selected.playable) {
+    $("hostMessage").textContent = `${selected.title} masih dummy buat coba-coba menu.`;
+    return;
+  }
   if (selectedGameId === "lempar-bom") game.start();
 }
 
@@ -201,16 +311,14 @@ function applyRoomState(state: RoomState): void {
 
   $("hostControls").classList.toggle("hidden", !amPartyHost);
   $("readyBtn").classList.toggle("hidden", amPartyHost);
-  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Sembunyikan QR";
-  document.querySelectorAll<HTMLButtonElement>("[data-host-game-id]").forEach((button) => {
-    button.classList.toggle("selected", button.dataset.hostGameId === selectedGameId);
-  });
+  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Masuk katalog game";
+  renderHostGameList();
 
   if (hasJoined && $("playerStarted").classList.contains("hidden")) {
     $("waitingText").textContent = amPartyHost
-      ? "Kamu host. Sembunyikan QR buat pilih game."
+      ? "Kamu host. Masuk katalog buat pilih game."
       : hostName
-        ? `${hostName} jadi host dan lagi milih game.`
+        ? `${hostName} jadi host dan lagi milih ${gameById(selectedGameId).title}.`
         : "Tunggu host milih game yaa.";
   }
 }
@@ -261,7 +369,6 @@ function startHost(): void {
   show("hostView");
   $("hostGame").classList.add("hidden");
   document.querySelector(".host-grid")?.classList.remove("hidden");
-  $("roomCode").textContent = roomCode;
 
   const url = joinUrlFor(roomCode);
   $("joinUrl").textContent = url;
@@ -576,10 +683,14 @@ $("hostBtn").addEventListener("click", startHost);
 $("newRoomBtn").addEventListener("click", startHost);
 $("closeMonitorBtn").addEventListener("click", closeMonitor);
 $("toggleQrBtn").addEventListener("click", () => setQrHidden(!qrHidden));
-document.querySelectorAll<HTMLButtonElement>("[data-game-id]").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (button.dataset.gameId === "lempar-bom") selectGame("lempar-bom");
-  });
+$("goGamesBtn").addEventListener("click", () => setQrHidden(true));
+$("fullscreenBtn").addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    $("hostMessage").textContent = "Fullscreen nggak bisa dibuka di browser ini.";
+  }
 });
 
 $("copyLinkBtn").addEventListener("click", async () => {
@@ -625,13 +736,15 @@ $("hostToggleQrBtn").addEventListener("click", () => {
   }
 });
 
-document.querySelectorAll<HTMLButtonElement>("[data-host-game-id]").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (hostConnection?.open && amPartyHost && button.dataset.hostGameId === "lempar-bom") {
-      hostConnection.send({ type: "host-select-game", gameId: "lempar-bom" } satisfies ClientMessage);
-    }
-  });
-});
+function moveHostSelection(direction: 1 | -1): void {
+  if (!hostConnection?.open || !amPartyHost) return;
+  const currentIndex = GAMES.findIndex((gameInfo) => gameInfo.id === selectedGameId);
+  const next = GAMES[(currentIndex + direction + GAMES.length) % GAMES.length];
+  hostConnection.send({ type: "host-select-game", gameId: next.id } satisfies ClientMessage);
+}
+
+$("hostPrevGameBtn").addEventListener("click", () => moveHostSelection(-1));
+$("hostNextGameBtn").addEventListener("click", () => moveHostSelection(1));
 
 $("hostStartBtn").addEventListener("click", () => {
   if (hostConnection?.open && amPartyHost) {
@@ -651,6 +764,9 @@ $("readyBtn").addEventListener("click", () => {
 });
 
 $("leaveBtn").addEventListener("click", () => goHome());
+
+renderCatalog();
+renderHostGameList();
 
 const savedName = localStorage.getItem("roomQrName") || "";
 if (savedName) {
