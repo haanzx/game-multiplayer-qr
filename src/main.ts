@@ -59,7 +59,6 @@ let qrHidden = false;
 let selectedGameId: GameId = "lempar-bom";
 let nextJoinOrder = 1;
 let myName = "";
-let amReady = false;
 let joinTimer: ReturnType<typeof setTimeout> | null = null;
 let hasJoined = false;
 let wakeLock: WakeLockSentinel | null = null;
@@ -126,15 +125,13 @@ function renderPlayers(listEl: HTMLElement, data: RosterPlayer[]): void {
     name.textContent = player.isHost ? `👑 ${player.name}` : player.name;
 
     const meta = document.createElement("span");
-    meta.className = "meta";
-    const ping = document.createElement("span");
-    ping.textContent = player.ping !== null && Number.isFinite(player.ping)
-      ? `${Math.round(player.ping)} ms`
-      : "-- ms";
-    const ready = document.createElement("span");
-    ready.className = `ready${player.ready ? " on" : ""}`;
-    ready.textContent = player.isHost ? "Host" : player.ready ? "● Siap" : "○ Belum";
-    meta.append(ping, ready);
+    meta.className = "player-meta";
+    if (player.isHost) {
+      const host = document.createElement("span");
+      host.className = "ready on";
+      host.textContent = "👑 Host";
+      meta.append(host);
+    }
 
     item.append(avatar, name, meta);
     listEl.append(item);
@@ -163,11 +160,6 @@ function renderCatalog(): void {
   badge.textContent = selected.badge;
   badge.classList.toggle("muted-badge", !selected.playable);
 
-  const visual = $("visualArt");
-  visual.className = `visual-art ${selected.artClass}`;
-  visual.textContent = selected.icon;
-  $("visualGameTitle").textContent = selected.title;
-
   const grid = $("gameGrid");
   grid.replaceChildren();
   for (const gameInfo of GAMES) {
@@ -182,12 +174,7 @@ function renderCatalog(): void {
     art.textContent = gameInfo.icon;
     const title = document.createElement("strong");
     title.textContent = gameInfo.title;
-    const meta = document.createElement("small");
-    meta.textContent = `${gameInfo.players} · ${gameInfo.genre}`;
-    const badgeEl = document.createElement("span");
-    badgeEl.className = `game-badge${gameInfo.playable ? "" : " muted-badge"}`;
-    badgeEl.textContent = gameInfo.badge;
-    button.append(art, title, meta, badgeEl);
+    button.append(art, title);
     button.addEventListener("click", () => selectGame(gameInfo.id));
     grid.append(button);
   }
@@ -200,26 +187,8 @@ function renderHostGameList(): void {
   $("hostSelectedMeta").textContent = selected.playable ? "Siap main" : "Dummy · belum bisa dimainkan";
   const playBtn = $<HTMLButtonElement>("hostStartBtn");
   playBtn.disabled = !selected.playable;
-  playBtn.textContent = selected.playable ? `▶ PLAY ${selected.title}` : `${selected.title} masih dummy`;
+  playBtn.textContent = selected.playable ? "▶ PLAY" : "Dummy";
 
-  const list = $("hostGameList");
-  list.replaceChildren();
-  for (const gameInfo of GAMES) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `host-game${gameInfo.id === selectedGameId ? " selected" : ""}`;
-    const left = document.createElement("span");
-    left.textContent = `${gameInfo.icon} ${gameInfo.title}`;
-    const right = document.createElement("small");
-    right.textContent = gameInfo.badge;
-    button.append(left, right);
-    button.addEventListener("click", () => {
-      if (hostConnection?.open && amPartyHost) {
-        hostConnection.send({ type: "host-select-game", gameId: gameInfo.id } satisfies ClientMessage);
-      }
-    });
-    list.append(button);
-  }
 }
 
 function renderEmptySlots(playerCount: number): void {
@@ -229,7 +198,7 @@ function renderEmptySlots(playerCount: number): void {
   for (let i = 0; i < visibleEmpty; i += 1) {
     const slot = document.createElement("div");
     slot.className = "empty-slot";
-    slot.innerHTML = "<span>+</span><strong>Kosong</strong><small>Scan QR</small>";
+    slot.innerHTML = "<span>+</span>";
     slots.append(slot);
   }
   slots.classList.toggle("hidden", visibleEmpty === 0);
@@ -238,29 +207,16 @@ function renderEmptySlots(playerCount: number): void {
 function renderHost(): void {
   const data = roster();
   renderPlayers($("hostPlayers"), data);
-  $("playerCount").textContent = String(data.length);
-  $("readyCount").textContent = `${data.filter((p) => p.ready).length} siap`;
-  $("emptyPlayers").classList.toggle("hidden", data.length > 0);
   renderEmptySlots(data.length);
   renderRoomCode();
   renderCatalog();
   const selected = gameById(selectedGameId);
-  const goGamesBtn = $<HTMLButtonElement>("goGamesBtn");
-  goGamesBtn.disabled = data.length === 0;
-  goGamesBtn.textContent = data.length === 0 ? "Menunggu host…" : "Ke katalog game →";
-  goGamesBtn.classList.toggle("hidden", qrHidden);
   const startBtn = $<HTMLButtonElement>("startBtn");
-  startBtn.classList.toggle("hidden", !qrHidden);
   startBtn.disabled = data.length === 0 || !selected.playable;
-  startBtn.textContent = selected.playable ? `▶ PLAY ${selected.title}` : `${selected.title} masih dummy`;
-  $("monitorRoomLabel").textContent = `Room ${roomCode || "------"}`;
-  $("hostLabel").textContent = hostName
-    ? `👑 ${hostName} jadi host`
-    : "Yang pertama scan jadi host 👑";
-  $("catalogHostLabel").textContent = hostName ? `Host: ${hostName}` : "Menunggu host";
-  $("toggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Sembunyikan QR";
+  startBtn.textContent = selected.playable ? "▶ PLAY" : "Dummy";
+  $("hostLabel").textContent = hostName ? `👑 ${hostName}` : "Yang pertama scan jadi host 👑";
+  $("toggleQrBtn").setAttribute("aria-label", qrHidden ? "Tampilkan QR" : "Tutup QR");
   $("qrCard").classList.toggle("hidden", qrHidden);
-  $("gameCatalog").classList.toggle("hidden", !qrHidden);
 
   const pings = data.map((p) => p.ping).filter((ping): ping is number => ping !== null && Number.isFinite(ping));
   setPing(pings.length ? pings.reduce((a, b) => a + b, 0) / pings.length : null);
@@ -310,17 +266,12 @@ function applyRoomState(state: RoomState): void {
   amPartyHost = Boolean(peer?.id && peer.id === hostPeerId);
 
   $("hostControls").classList.toggle("hidden", !amPartyHost);
-  $("readyBtn").classList.toggle("hidden", amPartyHost);
-  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Masuk katalog game";
+  $("waitingPanel").classList.toggle("hidden", amPartyHost);
+  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Tutup QR";
+  const selected = gameById(selectedGameId);
+  $("waitingIcon").textContent = selected.icon;
+  $("waitingText").textContent = `${selected.title} · host lagi milih game.`;
   renderHostGameList();
-
-  if (hasJoined && $("playerStarted").classList.contains("hidden")) {
-    $("waitingText").textContent = amPartyHost
-      ? "Kamu host. Masuk katalog buat pilih game."
-      : hostName
-        ? `${hostName} jadi host dan lagi milih ${gameById(selectedGameId).title}.`
-        : "Tunggu host milih game yaa.";
-  }
 }
 
 const game = new BombGame({
@@ -366,6 +317,7 @@ function startHost(): void {
   selectedGameId = "lempar-bom";
   nextJoinOrder = 1;
   roomCode = randomCode();
+  document.body.classList.add("monitor-mode");
   show("hostView");
   $("hostGame").classList.add("hidden");
   document.querySelector(".host-grid")?.classList.remove("hidden");
@@ -378,7 +330,7 @@ function startHost(): void {
   qrCanvas.setAttribute("aria-label", `QR masuk room ${roomCode}`);
   qrBox.append(qrCanvas);
   void QRCode.toCanvas(qrCanvas, url, {
-    width: 320,
+    width: 720,
     margin: 2,
     errorCorrectionLevel: "M",
   }).catch(() => {
@@ -521,7 +473,6 @@ function joinRoom(code: string, name: string, attempt = 0): void {
   destroyPeer();
   roomCode = cleanCode(code);
   myName = cleanName(name);
-  amReady = false;
   hasJoined = false;
   amPartyHost = false;
   hostPeerId = null;
@@ -572,9 +523,6 @@ function joinRoom(code: string, name: string, attempt = 0): void {
         if (joinTimer) clearTimeout(joinTimer);
         $("joinForm").classList.add("hidden");
         $("waitingRoom").classList.remove("hidden");
-        $("myAvatar").textContent = myName.slice(0, 1).toUpperCase();
-        $("myAvatar").style.background = message.color || COLORS[0];
-        $("waitingTitle").textContent = `Halo, ${myName}!`;
         $("playerMessage").textContent = "";
         setStatus("Udah masuk room");
         startPing();
@@ -589,7 +537,6 @@ function joinRoom(code: string, name: string, attempt = 0): void {
       }
 
       if (message.type === "roster" || message.type === "welcome") {
-        renderPlayers($("playerPlayers"), message.players || []);
         applyRoomState(message);
       }
 
@@ -654,6 +601,7 @@ function joinRoom(code: string, name: string, attempt = 0): void {
 }
 
 function goHome(status = "Siap"): void {
+  document.body.classList.remove("monitor-mode");
   scanner.stop();
   game.stop();
   destroyPeer();
@@ -668,6 +616,7 @@ function goHome(status = "Siap"): void {
 }
 
 function closeMonitor(): void {
+  document.body.classList.remove("monitor-mode");
   broadcast({ type: "room-closed" });
   // Beri koneksi sebentar buat mengirim pesan sebelum peer ditutup.
   setTimeout(() => goHome("Siap"), 120);
@@ -683,7 +632,7 @@ $("hostBtn").addEventListener("click", startHost);
 $("newRoomBtn").addEventListener("click", startHost);
 $("closeMonitorBtn").addEventListener("click", closeMonitor);
 $("toggleQrBtn").addEventListener("click", () => setQrHidden(!qrHidden));
-$("goGamesBtn").addEventListener("click", () => setQrHidden(true));
+$("closeQrBtn").addEventListener("click", () => setQrHidden(true));
 $("fullscreenBtn").addEventListener("click", async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -752,16 +701,7 @@ $("hostStartBtn").addEventListener("click", () => {
   }
 });
 
-$("readyBtn").addEventListener("click", () => {
-  amReady = !amReady;
-  $("readyBtn").textContent = amReady ? "Batal siap" : "Aku siap";
-  $("waitingText").textContent = amReady
-    ? "Mantap, kamu udah siap. Tunggu monitor pencet mulai yaa."
-    : "Tunggu monitor pencet mulai yaa.";
-  if (hostConnection?.open) {
-    hostConnection.send({ type: "ready", ready: amReady } satisfies ClientMessage);
-  }
-});
+
 
 $("leaveBtn").addEventListener("click", () => goHome());
 

@@ -67,97 +67,48 @@
     <!-- Monitor / host -->
     <section id="hostView" class="view hidden">
       <div class="monitor-toolbar">
-        <div>
-          <p class="eyebrow">MONITOR</p>
-          <p id="monitorRoomLabel" class="toolbar-title">Room ------</p>
-        </div>
+        <div class="monitor-brand">▦ Room QR</div>
         <div class="toolbar-actions">
-          <button id="fullscreenBtn" class="btn ghost small" type="button">Fullscreen</button>
-          <button id="toggleQrBtn" class="btn ghost small" type="button">Sembunyikan QR</button>
-          <button id="newRoomBtn" class="btn ghost small" type="button">Room baru</button>
-          <button id="closeMonitorBtn" class="icon-btn" type="button" aria-label="Tutup monitor dan balik ke home" title="Tutup ke home">×</button>
+          <button id="toggleQrBtn" class="monitor-icon-btn" type="button" aria-label="Tampilkan QR" title="QR">▦</button>
+          <button id="fullscreenBtn" class="monitor-icon-btn" type="button" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+          <button id="newRoomBtn" class="monitor-icon-btn" type="button" aria-label="Room baru" title="Room baru">↻</button>
+          <button id="closeMonitorBtn" class="monitor-icon-btn" type="button" aria-label="Tutup monitor" title="Tutup">×</button>
         </div>
       </div>
 
-      <div class="host-grid monitor-layout">
-        <aside class="monitor-visual" aria-hidden="true">
-          <div class="visual-logo">▦ Room QR</div>
-          <div id="visualArt" class="visual-art art-bomb">💣</div>
-          <p class="visual-kicker">TANPA APLIKASI · TANPA KABEL · TANPA GAMEPAD</p>
-          <h2>Layar ini konsolnya.<br /><span>HP jadi controller.</span></h2>
-          <p id="visualGameTitle" class="visual-game">Lempar Bom</p>
-        </aside>
-
-        <div class="monitor-main">
-          <div class="join-head">
-            <h2>Gabung pakai HP</h2>
-            <span class="pill">Host pilih game</span>
-          </div>
-
-          <ol class="steps">
-            <li><span>1</span><div><strong>Scan QR</strong><small>Pakai kamera HP</small></div></li>
-            <li><span>2</span><div><strong>Isi nama</strong><small>Kursi dan warnamu muncul</small></div></li>
-            <li><span>3</span><div><strong>Host pilih game</strong><small>Geser pakai panah, tekan PLAY</small></div></li>
-          </ol>
-
-          <div id="qrCard" class="card qr-card">
-            <div id="qrBox" class="qr-box" aria-label="QR code masuk room"></div>
-            <div class="qr-copy">
-              <h3>Scan pakai kamera HP</h3>
-              <p>Isi nama di halaman yang terbuka. Udah, itu aja.</p>
-              <div class="code-divider"><span>QR NGGAK BISA?</span></div>
-              <p>Buka web ini di HP lalu masukkan kode:</p>
-              <p class="room-code" id="roomCode" aria-label="Kode room"></p>
-              <p id="joinUrl" class="join-url"></p>
-              <button id="copyLinkBtn" class="btn ghost small" type="button">Salin link</button>
+      <div class="host-grid monitor-stage">
+        <div id="gameCatalog" class="catalog-stage">
+          <div id="catalogHero" class="catalog-hero art-bomb">
+            <span id="catalogArt" class="catalog-art" aria-hidden="true">💣</span>
+            <div class="catalog-hero-copy">
+              <span id="catalogBadge" class="game-badge">Siap main</span>
+              <h2 id="catalogTitle">Lempar Bom</h2>
+              <p id="catalogMeta" class="catalog-meta">1–8 pemain · Party arena</p>
+              <p id="catalogTagline">Oper bomnya sebelum meledak.</p>
+              <button id="startBtn" class="btn big monitor-play" type="button" disabled>▶ PLAY</button>
             </div>
           </div>
+          <div id="gameGrid" class="game-grid" aria-label="Pilihan game"></div>
+        </div>
 
-          <div id="gameCatalog" class="card catalog-card hidden">
-            <div class="card-head">
-              <div>
-                <p class="eyebrow">KATALOG GAME</p>
-                <h2>Pilih game</h2>
-              </div>
-              <span id="catalogHostLabel" class="pill">Menunggu host</span>
-            </div>
-
-            <div id="catalogHero" class="catalog-hero art-bomb">
-              <span id="catalogArt" class="catalog-art" aria-hidden="true">💣</span>
-              <div class="catalog-hero-copy">
-                <span id="catalogBadge" class="game-badge">Siap main</span>
-                <h3 id="catalogTitle">Lempar Bom</h3>
-                <p id="catalogMeta" class="catalog-meta">1–8 pemain · Party arena</p>
-                <p id="catalogTagline">Oper bomnya sebelum meledak.</p>
-              </div>
-            </div>
-
-            <div id="gameGrid" class="game-grid" aria-label="Pilihan game"></div>
-            <p class="catalog-note">Host mengatur pilihan ini dari HP-nya. Game dummy cuma buat coba-coba menu.</p>
-          </div>
-
-          <div class="card players-card">
-            <div class="players-head">
-              <h2>PEMAIN · <span id="playerCount">0</span> TERHUBUNG</h2>
-              <span id="readyCount" class="pill">0 siap</span>
-            </div>
-            <ul id="hostPlayers" class="players"></ul>
-            <div id="emptySlots" class="empty-slots" aria-hidden="true"></div>
-            <p id="emptyPlayers" class="empty hidden">Belum ada yang masuk.</p>
-            <div class="lobby-footer">
-              <div>
-                <p id="hostLabel" class="host-label">HP pertama yang terhubung jadi host 👑</p>
-                <p class="host-sub">Host yang memilih dan memulai game.</p>
-              </div>
-              <div class="lobby-actions">
-                <button id="goGamesBtn" class="btn big" type="button" disabled>Ke katalog game →</button>
-                <button id="startBtn" class="btn big hidden" type="button" disabled>▶ PLAY</button>
-              </div>
-            </div>
-            <p id="hostMessage" class="message" role="status"></p>
-          </div>
+        <div class="monitor-players">
+          <ul id="hostPlayers" class="players monitor-player-list"></ul>
+          <div id="emptySlots" class="empty-slots" aria-hidden="true"></div>
+          <p id="hostLabel" class="host-label">Yang pertama scan jadi host 👑</p>
         </div>
       </div>
+
+      <div id="qrCard" class="qr-popup" role="dialog" aria-label="QR masuk room">
+        <button id="closeQrBtn" class="qr-close" type="button" aria-label="Tutup QR">×</button>
+        <div class="qr-popup-inner">
+          <h2>Scan buat masuk</h2>
+          <div id="qrBox" class="qr-box" aria-label="QR code masuk room"></div>
+          <p class="room-code" id="roomCode" aria-label="Kode room"></p>
+          <p id="joinUrl" class="join-url"></p>
+          <button id="copyLinkBtn" class="btn ghost small" type="button">Salin link</button>
+        </div>
+      </div>
+      <p id="hostMessage" class="monitor-error" role="status"></p>
 
       <div id="hostGame" class="game-layout grid gap-3 hidden">
         <div class="card game-card">
@@ -190,16 +141,8 @@
         </form>
 
         <div id="waitingRoom" class="hidden">
-          <div id="myAvatar" class="avatar big-avatar">?</div>
-          <h2 id="waitingTitle">Kamu udah masuk!</h2>
-          <p id="waitingText">Tunggu monitor pencet mulai yaa.</p>
-          <ul id="playerPlayers" class="players compact"></ul>
-
           <div id="hostControls" class="host-controls hidden">
-            <p class="host-controls-title">👑 Kamu host</p>
-            <p class="host-controls-sub">Kamu yang mengatur menu game di monitor.</p>
-            <button id="hostToggleQrBtn" class="btn ghost big w-full" type="button">Masuk katalog game</button>
-
+            <p class="host-controls-title">👑 Pilih game</p>
             <div class="host-picker" aria-label="Pilih game">
               <button id="hostPrevGameBtn" class="picker-arrow" type="button" aria-label="Game sebelumnya">‹</button>
               <div class="host-selected">
@@ -209,12 +152,15 @@
               </div>
               <button id="hostNextGameBtn" class="picker-arrow" type="button" aria-label="Game berikutnya">›</button>
             </div>
-
-            <div id="hostGameList" class="host-game-list" aria-label="Daftar game"></div>
-            <button id="hostStartBtn" class="btn big w-full" type="button">▶ PLAY Lempar Bom</button>
+            <button id="hostStartBtn" class="btn big w-full" type="button">▶ PLAY</button>
+            <button id="hostToggleQrBtn" class="btn ghost big w-full" type="button">Tampilkan QR</button>
           </div>
 
-          <button id="readyBtn" class="btn big w-full" type="button">Aku siap</button>
+          <div id="waitingPanel" class="waiting-panel">
+            <span id="waitingIcon" class="waiting-icon">⏳</span>
+            <h2>Waiting…</h2>
+            <p id="waitingText">Host lagi milih game.</p>
+          </div>
         </div>
 
         <div id="playerStarted" class="hidden">
