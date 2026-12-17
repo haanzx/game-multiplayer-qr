@@ -19,19 +19,19 @@
 
     <!-- Pilihan awal -->
     <section id="homeView" class="view">
-      <p class="hero">Satu layar jadi monitor, HP lain scan QR langsung masuk room.</p>
+      <p class="hero">Satu layar, HP jadi controller.</p>
 
       <div class="choice-grid grid gap-3">
         <button id="hostBtn" class="choice primary" type="button">
           <span class="choice-icon">🖥️</span>
           <strong>Jadi Monitor</strong>
-          <small>Bikin room + tampilkan QR</small>
+          <small>Tampilkan QR di layar ini</small>
         </button>
 
         <button id="scanBtn" class="choice" type="button">
           <span class="choice-icon">📷</span>
           <strong>Scan QR</strong>
-          <small>Masuk room pakai kamera</small>
+          <small>Gabung sebagai pemain</small>
         </button>
 
         <form id="manualJoinForm" class="choice">
@@ -43,7 +43,7 @@
           <button class="btn transition hover:brightness-110 active:scale-[0.99]" type="submit">Masuk</button>
         </form>
       </div>
-      <p class="hint">Paling stabil pakai Chrome. Browser Via bisa gagal koneksi/kamera.</p>
+      <p class="hint">Paling stabil pakai Chrome.</p>
     </section>
 
     <!-- Scanner QR di web -->
@@ -66,13 +66,56 @@
 
     <!-- Monitor / host -->
     <section id="hostView" class="view hidden">
+      <div class="monitor-toolbar">
+        <div>
+          <p class="eyebrow">MONITOR</p>
+          <p id="monitorRoomLabel" class="toolbar-title">Room ------</p>
+        </div>
+        <div class="toolbar-actions">
+          <button id="toggleQrBtn" class="btn ghost small" type="button">Sembunyikan QR</button>
+          <button id="newRoomBtn" class="btn ghost small" type="button">Room baru</button>
+          <button id="closeMonitorBtn" class="icon-btn" type="button" aria-label="Tutup monitor dan balik ke home" title="Tutup ke home">×</button>
+        </div>
+      </div>
+
       <div class="host-grid grid gap-3">
-        <div class="card qr-card">
+        <div id="qrCard" class="card qr-card">
           <p class="eyebrow">SCAN BUAT MASUK</p>
           <div id="qrBox" class="qr-box" aria-label="QR code masuk room"></div>
           <p class="room-code" id="roomCode">------</p>
           <p id="joinUrl" class="join-url"></p>
-          <button id="copyLinkBtn" class="btn ghost small transition hover:bg-white/15 active:scale-[0.99]" type="button">Salin link</button>
+          <button id="copyLinkBtn" class="btn ghost small" type="button">Salin link</button>
+        </div>
+
+        <div id="gameCatalog" class="card catalog-card hidden">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">PILIH GAME</p>
+              <h2>Mau main apa?</h2>
+            </div>
+            <span id="catalogHostLabel" class="pill">Menunggu host</span>
+          </div>
+          <div class="game-grid">
+            <button class="game-tile selected" type="button" data-game-id="lempar-bom">
+              <span class="game-art bomb-art" aria-hidden="true">💣</span>
+              <strong>Lempar Bom</strong>
+              <small>1–8 pemain • bot mengisi slot</small>
+              <span class="game-badge">Siap main</span>
+            </button>
+            <button class="game-tile" type="button" disabled>
+              <span class="game-art" aria-hidden="true">🏎️</span>
+              <strong>Balapan Mini</strong>
+              <small>Balapan santai bareng teman</small>
+              <span class="game-badge muted-badge">Segera</span>
+            </button>
+            <button class="game-tile" type="button" disabled>
+              <span class="game-art" aria-hidden="true">🧠</span>
+              <strong>Tebak Kata</strong>
+              <small>Petunjuk, tebakan, dan bluffing</small>
+              <span class="game-badge muted-badge">Segera</span>
+            </button>
+          </div>
+          <p class="catalog-note">Host bisa memilih dan memulai game dari HP-nya.</p>
         </div>
 
         <div class="card players-card">
@@ -80,11 +123,11 @@
             <h2><span id="playerCount">0</span> pemain</h2>
             <span id="readyCount" class="pill">0 siap</span>
           </div>
+          <p id="hostLabel" class="host-label">Yang pertama scan jadi host 👑</p>
           <ul id="hostPlayers" class="players"></ul>
-          <p id="emptyPlayers" class="empty">Belum ada yang masuk. Scan QR-nya yaa.</p>
+          <p id="emptyPlayers" class="empty">Belum ada yang masuk.</p>
           <div class="actions">
-            <button id="startBtn" class="btn big w-full transition hover:brightness-110 active:scale-[0.99]" type="button" disabled>Mulai game</button>
-            <button id="newRoomBtn" class="btn ghost transition hover:bg-white/15 active:scale-[0.99]" type="button">Room baru</button>
+            <button id="startBtn" class="btn big w-full" type="button" disabled>Mulai Lempar Bom</button>
           </div>
           <p id="hostMessage" class="message" role="status"></p>
         </div>
@@ -125,7 +168,25 @@
           <h2 id="waitingTitle">Kamu udah masuk!</h2>
           <p id="waitingText">Tunggu monitor pencet mulai yaa.</p>
           <ul id="playerPlayers" class="players compact"></ul>
-          <button id="readyBtn" class="btn big w-full transition hover:brightness-110 active:scale-[0.99]" type="button">Aku siap</button>
+
+          <div id="hostControls" class="host-controls hidden">
+            <p class="host-controls-title">👑 Kamu host</p>
+            <button id="hostToggleQrBtn" class="btn ghost big w-full" type="button">Sembunyikan QR</button>
+            <div class="host-game-list" aria-label="Pilihan game">
+              <button class="host-game selected" type="button" data-host-game-id="lempar-bom">
+                <span>💣 Lempar Bom</span><small>Siap main</small>
+              </button>
+              <button class="host-game" type="button" disabled>
+                <span>🏎️ Balapan Mini</span><small>Segera</small>
+              </button>
+              <button class="host-game" type="button" disabled>
+                <span>🧠 Tebak Kata</span><small>Segera</small>
+              </button>
+            </div>
+            <button id="hostStartBtn" class="btn big w-full" type="button">Mulai Lempar Bom</button>
+          </div>
+
+          <button id="readyBtn" class="btn big w-full" type="button">Aku siap</button>
         </div>
 
         <div id="playerStarted" class="hidden">
@@ -142,7 +203,7 @@
       </div>
     </section>
 
-    <footer>Monitor harus tetap membuka halaman ini selama room dipakai.</footer>
+    <footer>Scan. Masuk. Main.</footer>
   </main>
 
   <script type="module" src="/src/main.ts"></script>

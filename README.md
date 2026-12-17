@@ -6,8 +6,11 @@ Web game multiplayer tanpa laptop:
 2. Layar monitor menampilkan QR dan kode room.
 3. HP lain scan QR pakai kamera bawaan HP atau tombol **Scan QR** di web ini, isi nama, lalu masuk room.
 4. Monitor melihat daftar pemain, ping, dan status siap secara realtime. Ping juga tampil di atas layar pemain dan monitor.
-5. Monitor pencet **Mulai game** buat main **Lempar Bom**: 1 map isi 8 karakter, slot kosong diisi bot. Pemegang bom harus menyentuh pemain lain buat mengoper bom sebelum timer habis; yang megang bom pas meledak mati, terakhir yang hidup menang.
-6. HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
+5. Pemain pertama yang berhasil masuk jadi **host** 👑. Kalau host keluar, pemain berikutnya otomatis jadi host.
+6. Host bisa pencet **Sembunyikan QR** dari HP-nya (monitor juga bisa). Saat QR disembunyikan, monitor menampilkan katalog pilihan game ala console party game.
+7. Host memilih game lalu pencet mulai dari HP-nya. Game yang sudah siap adalah **Lempar Bom**: 1 map isi 8 karakter, slot kosong diisi bot. Pemegang bom harus menyentuh pemain lain buat mengoper bom sebelum timer habis; yang megang bom pas meledak mati, terakhir yang hidup menang.
+8. HP pemain jadi controller joystick (bisa juga WASD/panah), layar monitor jadi map gamenya.
+9. Monitor bisa ditutup pakai tombol **×** buat balik ke home; room ikut ditutup buat semua pemain.
 
 ## Teknologi
 

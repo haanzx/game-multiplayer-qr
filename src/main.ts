@@ -17,8 +17,10 @@ import {
 } from "./utils";
 import type {
   ClientMessage,
+  GameId,
   HostMessage,
   PlayerConnection,
+  RoomState,
   RosterPlayer,
 } from "./types";
 
@@ -48,7 +50,13 @@ type ViewId = "homeView" | "scannerView" | "hostView" | "playerView";
 let peer: Peer | null = null;
 let hostConnection: DataConnection | null = null;
 let roomCode = "";
-let isHost = false;
+let isMonitor = false;
+let amPartyHost = false;
+let hostPeerId: string | null = null;
+let hostName = "";
+let qrHidden = false;
+let selectedGameId: GameId = "lempar-bom";
+let nextJoinOrder = 1;
 let myName = "";
 let amReady = false;
 let joinTimer: ReturnType<typeof setTimeout> | null = null;
@@ -89,7 +97,19 @@ function show(viewId: ViewId): void {
 }
 
 function roster(): RosterPlayer[] {
-  return [...players.values()].map(({ name, ready, color, ping }) => ({ name, ready, color, ping }));
+  return [...players.entries()]
+    .sort((a, b) => (a[1].joinedOrder ?? Number.MAX_SAFE_INTEGER) - (b[1].joinedOrder ?? Number.MAX_SAFE_INTEGER))
+    .map(([peerId, { name, ready, color, ping }]) => ({
+      name,
+      ready,
+      color,
+      ping,
+      isHost: peerId === hostPeerId,
+    }));
+}
+
+function roomState(): RoomState {
+  return { hostPeerId, hostName, qrHidden, selectedGameId };
 }
 
 function renderPlayers(listEl: HTMLElement, data: RosterPlayer[]): void {
@@ -102,7 +122,7 @@ function renderPlayers(listEl: HTMLElement, data: RosterPlayer[]): void {
     avatar.textContent = player.name.slice(0, 1).toUpperCase();
 
     const name = document.createElement("span");
-    name.textContent = player.name;
+    name.textContent = player.isHost ? `👑 ${player.name}` : player.name;
 
     const meta = document.createElement("span");
     meta.className = "meta";
@@ -112,7 +132,7 @@ function renderPlayers(listEl: HTMLElement, data: RosterPlayer[]): void {
       : "-- ms";
     const ready = document.createElement("span");
     ready.className = `ready${player.ready ? " on" : ""}`;
-    ready.textContent = player.ready ? "● Siap" : "○ Belum";
+    ready.textContent = player.isHost ? "Host" : player.ready ? "● Siap" : "○ Belum";
     meta.append(ping, ready);
 
     item.append(avatar, name, meta);
@@ -127,6 +147,17 @@ function renderHost(): void {
   $("readyCount").textContent = `${data.filter((p) => p.ready).length} siap`;
   $("emptyPlayers").classList.toggle("hidden", data.length > 0);
   $<HTMLButtonElement>("startBtn").disabled = data.length === 0;
+  $("monitorRoomLabel").textContent = `Room ${roomCode || "------"}`;
+  $("hostLabel").textContent = hostName
+    ? `👑 ${hostName} jadi host`
+    : "Yang pertama scan jadi host 👑";
+  $("catalogHostLabel").textContent = hostName ? `Host: ${hostName}` : "Menunggu host";
+  $("toggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Sembunyikan QR";
+  $("qrCard").classList.toggle("hidden", qrHidden);
+  $("gameCatalog").classList.toggle("hidden", !qrHidden);
+  document.querySelectorAll<HTMLButtonElement>("[data-game-id]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.gameId === selectedGameId);
+  });
   const pings = data.map((p) => p.ping).filter((ping): ping is number => ping !== null && Number.isFinite(ping));
   setPing(pings.length ? pings.reduce((a, b) => a + b, 0) / pings.length : null);
 }
@@ -138,7 +169,50 @@ function broadcast(message: HostMessage): void {
 }
 
 function broadcastRoster(): void {
-  broadcast({ type: "roster", players: roster() });
+  broadcast({ type: "roster", players: roster(), ...roomState() });
+}
+
+function broadcastRoomState(): void {
+  broadcast({ type: "room-state", ...roomState() });
+}
+
+function setQrHidden(hidden: boolean): void {
+  qrHidden = hidden;
+  renderHost();
+  broadcastRoomState();
+}
+
+function selectGame(gameId: GameId): void {
+  selectedGameId = gameId;
+  renderHost();
+  broadcastRoomState();
+}
+
+function startSelectedGame(): void {
+  if (selectedGameId === "lempar-bom") game.start();
+}
+
+function applyRoomState(state: RoomState): void {
+  hostPeerId = state.hostPeerId;
+  hostName = state.hostName;
+  qrHidden = state.qrHidden;
+  selectedGameId = state.selectedGameId;
+  amPartyHost = Boolean(peer?.id && peer.id === hostPeerId);
+
+  $("hostControls").classList.toggle("hidden", !amPartyHost);
+  $("readyBtn").classList.toggle("hidden", amPartyHost);
+  $("hostToggleQrBtn").textContent = qrHidden ? "Tampilkan QR" : "Sembunyikan QR";
+  document.querySelectorAll<HTMLButtonElement>("[data-host-game-id]").forEach((button) => {
+    button.classList.toggle("selected", button.dataset.hostGameId === selectedGameId);
+  });
+
+  if (hasJoined && $("playerStarted").classList.contains("hidden")) {
+    $("waitingText").textContent = amPartyHost
+      ? "Kamu host. Sembunyikan QR buat pilih game."
+      : hostName
+        ? `${hostName} jadi host dan lagi milih game.`
+        : "Tunggu host milih game yaa.";
+  }
 }
 
 const game = new BombGame({
@@ -176,7 +250,13 @@ function destroyPeer(): void {
 function startHost(): void {
   game.stop();
   destroyPeer();
-  isHost = true;
+  isMonitor = true;
+  amPartyHost = false;
+  hostPeerId = null;
+  hostName = "";
+  qrHidden = false;
+  selectedGameId = "lempar-bom";
+  nextJoinOrder = 1;
   roomCode = randomCode();
   show("hostView");
   $("hostGame").classList.add("hidden");
@@ -217,7 +297,7 @@ function startHost(): void {
   peer.on("connection", (conn) => {
     conn.on("open", () => {
       const color = COLORS[players.size % COLORS.length];
-      players.set(conn.peer, { conn, name: "Pemain", ready: false, color, ping: null });
+      players.set(conn.peer, { conn, name: "Pemain", ready: false, color, ping: null, isHost: false, joinedOrder: null });
       renderHost();
     });
 
@@ -228,11 +308,21 @@ function startHost(): void {
 
       if (message.type === "join") {
         player.name = cleanName(message.name);
+        if (player.joinedOrder === null) {
+          player.joinedOrder = nextJoinOrder;
+          nextJoinOrder += 1;
+        }
+        if (!hostPeerId) {
+          hostPeerId = conn.peer;
+          hostName = player.name;
+        }
+        player.isHost = conn.peer === hostPeerId;
         conn.send({
           type: "welcome",
           roomCode,
           color: player.color,
           players: roster(),
+          ...roomState(),
         } satisfies HostMessage);
         game.notifyPlayerJoined(conn);
       }
@@ -248,6 +338,18 @@ function startHost(): void {
         game.handleInput(conn.peer, message);
         return;
       }
+      if (message.type === "host-set-qr" && conn.peer === hostPeerId) {
+        setQrHidden(Boolean(message.hidden));
+        return;
+      }
+      if (message.type === "host-select-game" && conn.peer === hostPeerId) {
+        selectGame(message.gameId);
+        return;
+      }
+      if (message.type === "host-start-game" && conn.peer === hostPeerId) {
+        startSelectedGame();
+        return;
+      }
 
       renderHost();
       broadcastRoster();
@@ -255,10 +357,19 @@ function startHost(): void {
 
     const remove = (): void => {
       game.handleDisconnect(conn.peer);
-      if (players.delete(conn.peer)) {
-        renderHost();
-        broadcastRoster();
+      if (!players.delete(conn.peer)) return;
+      if (hostPeerId === conn.peer) {
+        const nextHost = [...players.entries()]
+          .filter(([, candidate]) => candidate.joinedOrder !== null)
+          .sort((a, b) => (a[1].joinedOrder ?? 0) - (b[1].joinedOrder ?? 0))[0];
+        hostPeerId = nextHost?.[0] ?? null;
+        hostName = nextHost?.[1].name ?? "";
+        for (const [peerId, candidate] of players.entries()) {
+          candidate.isHost = peerId === hostPeerId;
+        }
       }
+      renderHost();
+      broadcastRoster();
     };
     conn.on("close", remove);
     conn.on("error", remove);
@@ -276,7 +387,7 @@ function startHost(): void {
 
 function showPlayer(code: string, presetName = ""): void {
   roomCode = cleanCode(code);
-  isHost = false;
+  isMonitor = false;
   show("playerView");
   $("playerRoomCode").textContent = roomCode;
   $("joinForm").classList.remove("hidden");
@@ -305,6 +416,11 @@ function joinRoom(code: string, name: string, attempt = 0): void {
   myName = cleanName(name);
   amReady = false;
   hasJoined = false;
+  amPartyHost = false;
+  hostPeerId = null;
+  hostName = "";
+  qrHidden = false;
+  selectedGameId = "lempar-bom";
   showPlayer(roomCode, myName);
 
   const joinBtn = $<HTMLButtonElement>("joinBtn");
@@ -367,6 +483,16 @@ function joinRoom(code: string, name: string, attempt = 0): void {
 
       if (message.type === "roster" || message.type === "welcome") {
         renderPlayers($("playerPlayers"), message.players || []);
+        applyRoomState(message);
+      }
+
+      if (message.type === "room-state") {
+        applyRoomState(message);
+      }
+
+      if (message.type === "room-closed") {
+        goHome("Room ditutup monitor");
+        return;
       }
 
       if (message.type === "start") {
@@ -420,6 +546,26 @@ function joinRoom(code: string, name: string, attempt = 0): void {
   });
 }
 
+function goHome(status = "Siap"): void {
+  scanner.stop();
+  game.stop();
+  destroyPeer();
+  isMonitor = false;
+  amPartyHost = false;
+  hasJoined = false;
+  const url = new URL(window.location.href);
+  url.searchParams.delete("room");
+  history.replaceState(null, "", url);
+  show("homeView");
+  setStatus(status);
+}
+
+function closeMonitor(): void {
+  broadcast({ type: "room-closed" });
+  // Beri koneksi sebentar buat mengirim pesan sebelum peer ditutup.
+  setTimeout(() => goHome("Siap"), 120);
+}
+
 $("scanBtn").addEventListener("click", () => void scanner.start());
 $("closeScannerBtn").addEventListener("click", () => {
   scanner.stop();
@@ -428,6 +574,13 @@ $("closeScannerBtn").addEventListener("click", () => {
 
 $("hostBtn").addEventListener("click", startHost);
 $("newRoomBtn").addEventListener("click", startHost);
+$("closeMonitorBtn").addEventListener("click", closeMonitor);
+$("toggleQrBtn").addEventListener("click", () => setQrHidden(!qrHidden));
+document.querySelectorAll<HTMLButtonElement>("[data-game-id]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (button.dataset.gameId === "lempar-bom") selectGame("lempar-bom");
+  });
+});
 
 $("copyLinkBtn").addEventListener("click", async () => {
   try {
@@ -441,12 +594,13 @@ $("copyLinkBtn").addEventListener("click", async () => {
   }
 });
 
-$("startBtn").addEventListener("click", () => game.start());
+$("startBtn").addEventListener("click", startSelectedGame);
 $("restartGameBtn").addEventListener("click", () => game.start());
 
 $("backToLobbyBtn").addEventListener("click", () => {
   game.stop();
   broadcast({ type: "back-to-lobby" });
+  broadcastRoomState();
   setStatus(`Room ${roomCode} aktif`);
   renderHost();
 });
@@ -465,6 +619,26 @@ $("joinForm").addEventListener("submit", (event) => {
   joinRoom(roomCode, name);
 });
 
+$("hostToggleQrBtn").addEventListener("click", () => {
+  if (hostConnection?.open && amPartyHost) {
+    hostConnection.send({ type: "host-set-qr", hidden: !qrHidden } satisfies ClientMessage);
+  }
+});
+
+document.querySelectorAll<HTMLButtonElement>("[data-host-game-id]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (hostConnection?.open && amPartyHost && button.dataset.hostGameId === "lempar-bom") {
+      hostConnection.send({ type: "host-select-game", gameId: "lempar-bom" } satisfies ClientMessage);
+    }
+  });
+});
+
+$("hostStartBtn").addEventListener("click", () => {
+  if (hostConnection?.open && amPartyHost) {
+    hostConnection.send({ type: "host-start-game" } satisfies ClientMessage);
+  }
+});
+
 $("readyBtn").addEventListener("click", () => {
   amReady = !amReady;
   $("readyBtn").textContent = amReady ? "Batal siap" : "Aku siap";
@@ -476,15 +650,7 @@ $("readyBtn").addEventListener("click", () => {
   }
 });
 
-$("leaveBtn").addEventListener("click", () => {
-  scanner.stop();
-  destroyPeer();
-  const url = new URL(window.location.href);
-  url.searchParams.delete("room");
-  history.replaceState(null, "", url);
-  show("homeView");
-  setStatus("Siap");
-});
+$("leaveBtn").addEventListener("click", () => goHome());
 
 const savedName = localStorage.getItem("roomQrName") || "";
 if (savedName) {
@@ -495,5 +661,5 @@ if (savedName) {
 const roomFromQr = cleanCode(new URLSearchParams(window.location.search).get("room"));
 if (roomFromQr) showPlayer(roomFromQr, savedName);
 
-// isHost disimpan buat membedakan mode monitor/pemain saat fitur berikutnya ditambah.
-void isHost;
+// isMonitor membedakan device layar dari HP pemain; host party adalah pemain pertama.
+void isMonitor;
